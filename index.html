@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>急救技能新人王</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #007AFF;
+            --accent-red: #FF3B30;
+            --bg-gray: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --text-dark: #1C1C1E;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-gray);
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 標題與個人設定區 */
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            border: 2px solid #E5E5EA;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-blue);
+        }
+
+        h2 { color: var(--primary-blue); margin-top: 10px; }
+
+        /* 進度儀表板 */
+        .progress-circle {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+        }
+
+        svg {
+            transform: rotate(-90deg);
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: #E5E5EA;
+            stroke-width: 12;
+        }
+
+        .circle-progress {
+            fill: none;
+            stroke: var(--primary-blue);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.8s ease-in-out;
+        }
+
+        .percentage-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .encouragement {
+            margin-top: 15px;
+            font-weight: 600;
+            color: var(--accent-red);
+            font-size: 1.1rem;
+        }
+
+        /* 任務清單 */
+        .task-list {
+            text-align: left;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #F2F2F7;
+        }
+
+        .task-item:last-child { border-bottom: none; }
+
+        input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: var(--primary-blue);
+        }
+
+        label { font-size: 1rem; cursor: pointer; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>🚑 急救技能新人王</h1>
+    </header>
+
+    <div class="card">
+        <input type="text" id="nameInput" placeholder="請輸入您的姓名..." oninput="updateGreeting()">
+        <h2 id="greeting">歡迎加入！</h2>
+    </div>
+
+    <div class="card">
+        <h3>當前進度</h3>
+        <div class="progress-circle">
+            <svg width="180" height="180">
+                <circle class="circle-bg" cx="90" cy="90" r="70"></circle>
+                <circle id="progressBar" class="circle-progress" cx="90" cy="90" r="70"></circle>
+            </svg>
+            <div class="percentage-text" id="percentValue">0%</div>
+        </div>
+        <div class="encouragement" id="encouragementMsg">準備起飛</div>
+    </div>
+
+    <div class="card task-list">
+        <h3>任務清單</h3>
+        <div class="task-item">
+            <input type="checkbox" id="task1" onchange="updateProgress()">
+            <label for="task1">學習 ACLS 背景知識</label>
+        </div>
+        <div class="task-item">
+            <input type="checkbox" id="task2" onchange="updateProgress()">
+            <label for="task2">通過情境測驗</label>
+        </div>
+    </div>
+</div>
+
+<script>
+    const nameInput = document.getElementById('nameInput');
+    const greeting = document.getElementById('greeting');
+    const percentValue = document.getElementById('percentValue');
+    const progressBar = document.getElementById('progressBar');
+    const encouragementMsg = document.getElementById('encouragementMsg');
+    const tasks = [document.getElementById('task1'), document.getElementById('task2')];
+
+    // 初始化讀取資料
+    window.onload = () => {
+        const savedName = localStorage.getItem('userName');
+        if (savedName) {
+            nameInput.value = savedName;
+            updateGreeting();
+        }
+
+        tasks.forEach((task, index) => {
+            const status = localStorage.getItem(`task${index + 1}`);
+            if (status === 'true') task.checked = true;
+        });
+        updateProgress();
+    };
+
+    function updateGreeting() {
+        const name = nameInput.value;
+        greeting.innerText = name ? `歡迎加入，${name}！` : '歡迎加入！';
+        localStorage.setItem('userName', name);
+    }
+
+    function updateProgress() {
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.checked).length;
+        const percentage = Math.round((completed / total) * 100);
+
+        // 更新圓環圖案 (圓周長約 440)
+        const offset = 440 - (440 * percentage) / 100;
+        progressBar.style.strokeDashoffset = offset;
+        percentValue.innerText = `${percentage}%`;
+
+        // 儲存任務狀態
+        tasks.forEach((task, index) => {
+            localStorage.setItem(`task${index + 1}`, task.checked);
+        });
+
+        // 更新鼓勵的話
+        if (percentage === 0) {
+            encouragementMsg.innerText = "準備起飛";
+        } else if (percentage === 50) {
+            encouragementMsg.innerText = "漸入佳境";
+        } else if (percentage === 100) {
+            encouragementMsg.innerText = "你是急救技能新人王！";
+            triggerConfetti();
+        }
+    }
+
+    function triggerConfetti() {
+        confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#007AFF', '#FF3B30', '#FFCC00']
+        });
+    }
+</script>
+
+</body>
+</html>
